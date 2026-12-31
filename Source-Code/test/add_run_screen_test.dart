@@ -99,7 +99,7 @@ void main() {
 
     expect(find.text('No runs yet'), findsNothing);
     expect(find.text('1 run saved'), findsOneWidget);
-    expect(find.text('5.00 km'), findsOneWidget);
+    expect(find.text('5.00 km'), findsNWidgets(2));
     expect(find.text('25:00  ·  5:00 min/km'), findsOneWidget);
     expect(find.text('Morning park loop'), findsOneWidget);
 

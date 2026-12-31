@@ -3,60 +3,116 @@ import 'package:material_ui/material_ui.dart';
 import '../models/run_entry.dart';
 import '../widgets/run_entry_card.dart';
 
+const Color _skyBlueBarColor = Color(0xFF87CEEB);
+const Color _emptyDayBarColor = Color(0xFFE5E7EB);
+
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
     super.key,
     required this.entries,
     this.onAddRun,
+    this.now,
   });
 
   final List<RunEntry> entries;
   final VoidCallback? onAddRun;
+  final DateTime? now;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final reference = now ?? DateTime.now();
+    final weekStart = DateTime(reference.year, reference.month, reference.day)
+        .subtract(Duration(days: reference.weekday - DateTime.monday));
+    final weekEnd = weekStart.add(const Duration(days: 7));
+
+    final weeklyEntries = entries
+        .where(
+          (entry) =>
+              !entry.date.isBefore(weekStart) && entry.date.isBefore(weekEnd),
+        )
+        .toList();
+
+    final weeklyDistance = weeklyEntries.fold<double>(
+      0,
+      (total, run) => total + run.distanceKm,
+    );
+    final weeklyDurationSeconds = weeklyEntries.fold<int>(
+      0,
+      (total, run) => total + run.durationSeconds,
+    );
+    final averagePaceSecondsPerKm =
+        weeklyDistance > 0 && weeklyDurationSeconds > 0
+            ? weeklyDurationSeconds / weeklyDistance
+            : null;
+
+    final dailyDistances = List<double>.generate(7, (dayOffset) {
+      final day = weekStart.add(Duration(days: dayOffset));
+      return weeklyEntries
+          .where(
+            (run) =>
+                run.date.year == day.year &&
+                run.date.month == day.month &&
+                run.date.day == day.day,
+          )
+          .fold<double>(0, (total, run) => total + run.distanceKm);
+    });
 
     return Scaffold(
       body: SafeArea(
-        child: entries.isEmpty
-            ? _EmptyState(onAddRun: onAddRun)
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Running Log',
-                          style: textTheme.headlineMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${entries.length} ${entries.length == 1 ? 'run' : 'runs'} saved',
-                          style: textTheme.titleMedium?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-                      itemCount: entries.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 10),
-                      itemBuilder: (context, index) =>
-                          RunEntryCard(entry: entries[index]),
-                    ),
-                  ),
-                ],
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+          children: [
+            Text(
+              'Running Log',
+              style: textTheme.headlineMedium?.copyWith(
+                fontWeight: FontWeight.w800,
               ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              entries.isEmpty
+                  ? 'No runs logged yet'
+                  : '${entries.length} ${entries.length == 1 ? 'run' : 'runs'} saved',
+              style: textTheme.titleMedium?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 20),
+            _WeeklySummaryCard(
+              weekStart: weekStart,
+              totalDistanceKm: weeklyDistance,
+              totalDurationSeconds: weeklyDurationSeconds,
+              runCount: weeklyEntries.length,
+              averagePaceSecondsPerKm: averagePaceSecondsPerKm,
+            ),
+            const SizedBox(height: 12),
+            _WeeklyBarChartCard(
+              weekStart: weekStart,
+              today: reference,
+              dailyDistances: dailyDistances,
+            ),
+            const SizedBox(height: 24),
+            if (entries.isEmpty)
+              _EmptyState(onAddRun: onAddRun)
+            else ...[
+              Text(
+                'All runs',
+                style: textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 12),
+              ...entries.map(
+                (entry) => Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: RunEntryCard(entry: entry),
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
       floatingActionButton: entries.isNotEmpty && onAddRun != null
           ? FloatingActionButton.extended(
@@ -65,6 +121,232 @@ class HomeScreen extends StatelessWidget {
               label: const Text('Log a run'),
             )
           : null,
+    );
+  }
+}
+
+class _WeeklySummaryCard extends StatelessWidget {
+  const _WeeklySummaryCard({
+    required this.weekStart,
+    required this.totalDistanceKm,
+    required this.totalDurationSeconds,
+    required this.runCount,
+    required this.averagePaceSecondsPerKm,
+  });
+
+  final DateTime weekStart;
+  final double totalDistanceKm;
+  final int totalDurationSeconds;
+  final int runCount;
+  final double? averagePaceSecondsPerKm;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final weekEnd = weekStart.add(const Duration(days: 6));
+
+    return Container(
+      key: const ValueKey('weekly-summary-card'),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: colors.primaryContainer,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.calendar_month_outlined, color: colors.primary),
+              const SizedBox(width: 8),
+              Text(
+                'THIS WEEK',
+                style: textTheme.labelLarge?.copyWith(
+                  color: colors.primary,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.0,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                '${_shortDate(weekStart)} – ${_shortDate(weekEnd)}',
+                style: textTheme.labelMedium,
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: _SummaryStat(
+                  label: 'Distance',
+                  value: '${totalDistanceKm.toStringAsFixed(2)} km',
+                ),
+              ),
+              Expanded(
+                child: _SummaryStat(
+                  label: 'Total time',
+                  value: formatDuration(totalDurationSeconds),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: _SummaryStat(
+                  label: 'Runs',
+                  value: '$runCount',
+                ),
+              ),
+              Expanded(
+                child: _SummaryStat(
+                  label: 'Avg pace',
+                  value: averagePaceSecondsPerKm == null
+                      ? '— min/km'
+                      : '${formatPace(averagePaceSecondsPerKm!)} min/km',
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SummaryStat extends StatelessWidget {
+  const _SummaryStat({
+    required this.label,
+    required this.value,
+  });
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: textTheme.labelMedium?.copyWith(
+            color: colors.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          style: textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _WeeklyBarChartCard extends StatelessWidget {
+  const _WeeklyBarChartCard({
+    required this.weekStart,
+    required this.today,
+    required this.dailyDistances,
+  });
+
+  final DateTime weekStart;
+  final DateTime today;
+  final List<double> dailyDistances;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final maxDistance = dailyDistances.fold<double>(
+      0,
+      (maximum, value) => value > maximum ? value : maximum,
+    );
+    const maxBarHeight = 76.0;
+    const minEmptyBarHeight = 6.0;
+
+    return Container(
+      key: const ValueKey('weekly-bar-chart'),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Distance per day (km)',
+            style: textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 118,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: List.generate(7, (index) {
+                final distance = dailyDistances[index];
+                final hasRun = distance > 0;
+                final dayDate = weekStart.add(Duration(days: index));
+                final isToday = DateUtils.isSameDay(dayDate, today);
+                final barHeight = hasRun
+                    ? 12 +
+                        (distance / (maxDistance == 0 ? 1 : maxDistance)) *
+                            (maxBarHeight - 12)
+                    : minEmptyBarHeight;
+
+                return Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      if (hasRun)
+                        Text(
+                          distance % 1 == 0
+                              ? distance.toStringAsFixed(0)
+                              : distance.toStringAsFixed(1),
+                          style: textTheme.labelSmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      const SizedBox(height: 4),
+                      Container(
+                        key: ValueKey('day-bar-$index'),
+                        height: barHeight,
+                        width: 22,
+                        decoration: BoxDecoration(
+                          color: hasRun ? _skyBlueBarColor : _emptyDayBarColor,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        const ['M', 'T', 'W', 'T', 'F', 'S', 'S'][index],
+                        style: textTheme.labelSmall?.copyWith(
+                          color:
+                              isToday ? colors.primary : colors.onSurfaceVariant,
+                          fontWeight: isToday ? FontWeight.w800 : null,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -79,43 +361,48 @@ class _EmptyState extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.directions_run_outlined,
-              size: 56,
-              color: colors.primary,
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.directions_run_outlined,
+            size: 48,
+            color: colors.primary,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'No runs yet',
+            style: textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w700,
             ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Add your first run to see your date, distance, duration, and pace here.',
+            textAlign: TextAlign.center,
+            style: textTheme.bodyMedium?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+          if (onAddRun != null) ...[
             const SizedBox(height: 16),
-            Text(
-              'No runs yet',
-              style: textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+            FilledButton.icon(
+              onPressed: onAddRun,
+              icon: const Icon(Icons.add),
+              label: const Text('Log a run'),
             ),
-            const SizedBox(height: 8),
-            Text(
-              'Add your first run to see your date, distance, duration, and pace here.',
-              textAlign: TextAlign.center,
-              style: textTheme.bodyMedium?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
-            ),
-            if (onAddRun != null) ...[
-              const SizedBox(height: 20),
-              FilledButton.icon(
-                onPressed: onAddRun,
-                icon: const Icon(Icons.add),
-                label: const Text('Log a run'),
-              ),
-            ],
           ],
-        ),
+        ],
       ),
     );
   }
 }
+
+String _shortDate(DateTime date) => '${date.month}/${date.day}';

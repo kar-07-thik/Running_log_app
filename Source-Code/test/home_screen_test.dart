@@ -6,87 +6,118 @@ import 'package:source_code/screens/home_screen.dart';
 import 'package:source_code/theme/app_theme.dart';
 
 void main() {
+  // Thursday, Dec 31, 2026 -> current week is Mon Dec 28, 2026 – Sun Jan 3, 2027.
+  final pinnedNow = DateTime(2026, 12, 31);
+
   Widget buildSubject({
     required List<RunEntry> entries,
     VoidCallback? onAddRun,
+    DateTime? now,
   }) {
     return MaterialApp(
       theme: AppTheme.light,
-      home: HomeScreen(entries: entries, onAddRun: onAddRun),
+      home: HomeScreen(
+        entries: entries,
+        onAddRun: onAddRun,
+        now: now ?? pinnedNow,
+      ),
     );
   }
 
-  testWidgets('shows empty state when there are no runs yet', (tester) async {
+  testWidgets('shows empty state and zeroed weekly summary when no runs yet', (
+    tester,
+  ) async {
     var tapped = false;
     await tester.pumpWidget(
       buildSubject(entries: const [], onAddRun: () => tapped = true),
     );
 
     expect(find.text('No runs yet'), findsOneWidget);
-    expect(
-      find.text(
-        'Add your first run to see your date, distance, duration, and pace here.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('0.00 km'), findsOneWidget);
+    expect(find.text('0:00'), findsOneWidget);
+    expect(find.text('0'), findsOneWidget);
+    expect(find.text('— min/km'), findsOneWidget);
+
+    for (var i = 0; i < 7; i++) {
+      final bar = tester.widget<Container>(find.byKey(ValueKey('day-bar-$i')));
+      final decoration = bar.decoration! as BoxDecoration;
+      expect(decoration.color, const Color(0xFFE5E7EB));
+    }
 
     await tester.tap(find.text('Log a run'));
     expect(tapped, isTrue);
   });
 
-  testWidgets('lists all saved runs with date, distance, duration, and pace', (
-    tester,
-  ) async {
-    final entries = [
-      RunEntry(
-        id: '1',
-        date: DateTime(2026, 12, 31),
-        distanceKm: 5.0,
-        durationSeconds: 1800,
-      ),
-      RunEntry(
-        id: '2',
-        date: DateTime(2026, 12, 29),
-        distanceKm: 10.0,
-        durationSeconds: 3600,
-      ),
-      RunEntry(
-        id: '3',
-        date: DateTime(2026, 12, 27),
-        distanceKm: 3.5,
-        durationSeconds: 1260,
-      ),
-      RunEntry(
-        id: '4',
-        date: DateTime(2026, 12, 25),
-        distanceKm: 7.25,
-        durationSeconds: 2610,
-      ),
-    ];
+  testWidgets(
+    'lists all saved runs and counts only current week in summary and chart',
+    (tester) async {
+      final entries = [
+        // Current week: Thu, Dec 31 (5 km in 25:00)
+        RunEntry(
+          id: '1',
+          date: DateTime(2026, 12, 31),
+          distanceKm: 5.0,
+          durationSeconds: 1500,
+        ),
+        // Current week: Tue, Dec 29 (10 km in 1:00:00)
+        RunEntry(
+          id: '2',
+          date: DateTime(2026, 12, 29),
+          distanceKm: 10.0,
+          durationSeconds: 3600,
+        ),
+        // Previous week: Sun, Dec 27 (must NOT be counted in weekly summary)
+        RunEntry(
+          id: '3',
+          date: DateTime(2026, 12, 27),
+          distanceKm: 3.5,
+          durationSeconds: 1260,
+        ),
+        // Previous week: Fri, Dec 25 (must NOT be counted in weekly summary)
+        RunEntry(
+          id: '4',
+          date: DateTime(2026, 12, 25),
+          distanceKm: 7.25,
+          durationSeconds: 2610,
+        ),
+      ];
 
-    await tester.pumpWidget(buildSubject(entries: entries));
+      await tester.pumpWidget(buildSubject(entries: entries));
 
-    expect(find.text('No runs yet'), findsNothing);
-    expect(find.text('4 runs saved'), findsOneWidget);
+      // Weekly summary: 5 + 10 = 15.00 km, 25:00 + 1:00:00 = 1:25:00 (5100s),
+      // 2 runs, avg pace = 5100 / 15 = 340s = 5:40 min/km.
+      expect(find.text('THIS WEEK'), findsOneWidget);
+      expect(find.text('15.00 km'), findsOneWidget);
+      expect(find.text('1:25:00'), findsOneWidget);
+      expect(find.text('2'), findsOneWidget);
+      expect(find.text('5:40 min/km'), findsOneWidget);
 
-    // Run 1: Thu, Dec 31 | 5.00 km | 30:00 | 6:00 min/km
-    expect(find.text('Thu, Dec 31'), findsOneWidget);
-    expect(find.text('5.00 km'), findsOneWidget);
-    expect(find.text('30:00  ·  6:00 min/km'), findsOneWidget);
+      // Bar chart colors: Tue (index 1) and Thu (index 3) are sky blue; others light grey.
+      for (var i = 0; i < 7; i++) {
+        final bar = tester.widget<Container>(find.byKey(ValueKey('day-bar-$i')));
+        final decoration = bar.decoration! as BoxDecoration;
+        if (i == 1 || i == 3) {
+          expect(decoration.color, const Color(0xFF87CEEB));
+        } else {
+          expect(decoration.color, const Color(0xFFE5E7EB));
+        }
+      }
 
-    // Run 2: Tue, Dec 29 | 10.00 km | 1:00:00 | 6:00 min/km
-    expect(find.text('Tue, Dec 29'), findsOneWidget);
-    expect(find.text('10.00 km'), findsOneWidget);
-    expect(find.text('1:00:00  ·  6:00 min/km'), findsOneWidget);
-
-    // Run 3: Sun, Dec 27 | 3.50 km | 21:00 | 6:00 min/km
-    expect(find.text('Sun, Dec 27'), findsOneWidget);
-    expect(find.text('3.50 km'), findsOneWidget);
-    expect(find.text('21:00  ·  6:00 min/km'), findsOneWidget);
-
-    // Run 4: Fri, Dec 25 | 7.25 km | 43:30 | 6:00 min/km
-    expect(find.text('Fri, Dec 25'), findsOneWidget);
-    expect(find.text('7.25 km'), findsOneWidget);
-    expect(find.text('43:30  ·  6:00 min/km'), findsOneWidget);
-  });
+      // All 4 saved runs are still listed below.
+      expect(find.text('No runs yet'), findsNothing);
+      expect(find.text('4 runs saved'), findsOneWidget);
+      expect(find.text('Thu, Dec 31'), findsOneWidget);
+      expect(find.text('5.00 km'), findsOneWidget);
+      expect(find.text('25:00  ·  5:00 min/km'), findsOneWidget);
+      expect(find.text('Tue, Dec 29'), findsOneWidget);
+      expect(find.text('10.00 km'), findsOneWidget);
+      expect(find.text('1:00:00  ·  6:00 min/km'), findsOneWidget);
+      expect(find.text('Sun, Dec 27'), findsOneWidget);
+      expect(find.text('3.50 km'), findsOneWidget);
+      expect(find.text('21:00  ·  6:00 min/km'), findsOneWidget);
+      expect(find.text('Fri, Dec 25'), findsOneWidget);
+      expect(find.text('7.25 km'), findsOneWidget);
+      expect(find.text('43:30  ·  6:00 min/km'), findsOneWidget);
+    },
+  );
 }
