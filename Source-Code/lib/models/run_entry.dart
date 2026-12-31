@@ -14,18 +14,18 @@ class RunEntry {
   double get paceSecondsPerKm => durationSeconds / distanceKm;
 
   factory RunEntry.fromJson(Map<String, dynamic> json) => RunEntry(
-        id: json['id'] as String,
-        date: DateTime.parse(json['date'] as String),
-        distanceKm: (json['distanceKm'] as num).toDouble(),
-        durationSeconds: json['durationSeconds'] as int,
-      );
+    id: json['id'] as String,
+    date: DateTime.parse(json['date'] as String),
+    distanceKm: (json['distanceKm'] as num).toDouble(),
+    durationSeconds: json['durationSeconds'] as int,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'date': date.toIso8601String(),
-        'distanceKm': distanceKm,
-        'durationSeconds': durationSeconds,
-      };
+    'id': id,
+    'date': date.toIso8601String(),
+    'distanceKm': distanceKm,
+    'durationSeconds': durationSeconds,
+  };
 }
 
 String formatPace(double secondsPerKm) {

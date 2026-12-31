@@ -3,6 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:source_code/app.dart';
+import 'package:source_code/models/run_entry.dart';
+import 'package:source_code/models/user_profile.dart';
+import 'package:source_code/services/storage_service.dart';
 
 void main() {
   setUp(() {
@@ -52,5 +55,30 @@ void main() {
     await tester.tap(find.text('Journal'));
     await tester.pumpAndSettle();
     expect(find.text('5.00 km'), findsOneWidget);
+  });
+
+  test('StorageService saves, loads, and deletes runs and profile', () async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = StorageService();
+    final run = RunEntry(
+      id: 'run-1',
+      date: DateTime(2026, 1, 2),
+      distanceKm: 5,
+      durationSeconds: 1800,
+    );
+
+    expect(await storage.saveRuns([run]), isTrue);
+    expect((await storage.loadRuns()).single.id, 'run-1');
+
+    expect(
+      await storage.saveUserProfile(const UserProfile(name: 'Karthik')),
+      isTrue,
+    );
+    expect((await storage.loadUserProfile())?.name, 'Karthik');
+
+    expect(await storage.deleteRuns(), isTrue);
+    expect(await storage.loadRuns(), isEmpty);
+    expect(await storage.deleteUserProfile(), isTrue);
+    expect(await storage.loadUserProfile(), isNull);
   });
 }

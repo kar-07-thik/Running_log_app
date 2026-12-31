@@ -1,12 +1,10 @@
-import 'dart:convert';
-
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models/run_entry.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/history_screen.dart';
 import 'screens/run_entry_screen.dart';
+import 'services/storage_service.dart';
 import 'theme/app_theme.dart';
 
 class RunningLogApp extends StatelessWidget {
@@ -31,9 +29,8 @@ class JournalShell extends StatefulWidget {
 }
 
 class _JournalShellState extends State<JournalShell> {
-  static const _entriesKey = 'run_entries';
-
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
+  final StorageService _storageService = StorageService();
   List<RunEntry> _entries = [];
   int _selectedIndex = 0;
   int _formVersion = 0;
@@ -52,14 +49,7 @@ class _JournalShellState extends State<JournalShell> {
       _loadError = null;
     });
     try {
-      final preferences = await SharedPreferences.getInstance();
-      final storedEntries = preferences.getString(_entriesKey);
-      final decoded = storedEntries == null
-          ? <RunEntry>[]
-          : (jsonDecode(storedEntries) as List<dynamic>)
-              .map((item) =>
-                  RunEntry.fromJson(item as Map<String, dynamic>))
-              .toList();
+      final decoded = await _storageService.loadRuns();
       if (!mounted) return;
       setState(() {
         _entries = decoded;
@@ -77,11 +67,7 @@ class _JournalShellState extends State<JournalShell> {
   Future<void> _saveRun(RunEntry entry) async {
     final updatedEntries = [entry, ..._entries]
       ..sort((a, b) => b.date.compareTo(a.date));
-    final preferences = await SharedPreferences.getInstance();
-    final saved = await preferences.setString(
-      _entriesKey,
-      jsonEncode(updatedEntries.map((run) => run.toJson()).toList()),
-    );
+    final saved = await _storageService.saveRuns(updatedEntries);
     if (!saved) {
       throw StateError('Your run could not be saved on this device.');
     }
@@ -137,10 +123,7 @@ class _JournalShellState extends State<JournalShell> {
         entries: _entries,
         onAddRun: () => setState(() => _selectedIndex = 2),
       ),
-      RunEntryScreen(
-        key: ValueKey(_formVersion),
-        onSave: _saveRun,
-      ),
+      RunEntryScreen(key: ValueKey(_formVersion), onSave: _saveRun),
     ];
 
     return ScaffoldMessenger(
