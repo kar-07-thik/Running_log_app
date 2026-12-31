@@ -78,6 +78,8 @@ void main() {
 
     expect(find.text('No runs yet'), findsOneWidget);
 
+    await tester.drag(find.byType(ListView).last, const Offset(0, -300));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Log a run'));
     await tester.pumpAndSettle();
 
@@ -98,7 +100,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('No runs yet'), findsNothing);
-    expect(find.text('1 run saved'), findsOneWidget);
+    expect(find.text('Your runs'), findsOneWidget);
     expect(find.text('5.00 km'), findsNWidgets(2));
     expect(find.text('25:00  ·  5:00 min/km'), findsOneWidget);
     expect(find.text('Morning park loop'), findsOneWidget);

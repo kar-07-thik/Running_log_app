@@ -30,7 +30,8 @@ class _AddRunScreenState extends State<AddRunScreen> {
   DateTime _date = DateTime.now();
   bool _isSaving = false;
 
-  late final StorageService _storage = widget.storageService ?? StorageService();
+  late final StorageService _storage =
+      widget.storageService ?? StorageService();
 
   bool get _isEditing => widget.initialRun != null;
 
@@ -100,7 +101,8 @@ class _AddRunScreenState extends State<AddRunScreen> {
 
     final trimmedNote = _noteController.text.trim();
     final entry = RunEntry(
-      id: widget.initialRun?.id ??
+      id:
+          widget.initialRun?.id ??
           DateTime.now().microsecondsSinceEpoch.toString(),
       date: DateTime(_date.year, _date.month, _date.day),
       distanceKm: double.parse(_distanceController.text.trim()),
@@ -115,9 +117,7 @@ class _AddRunScreenState extends State<AddRunScreen> {
       } else {
         final existing = await _storage.loadRuns();
         final updated = _isEditing
-            ? existing
-                .map((run) => run.id == entry.id ? entry : run)
-                .toList()
+            ? existing.map((run) => run.id == entry.id ? entry : run).toList()
             : [entry, ...existing];
         updated.sort((a, b) => b.date.compareTo(a.date));
         final saved = await _storage.saveRuns(updated);
@@ -169,6 +169,9 @@ class _AddRunScreenState extends State<AddRunScreen> {
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size.fromHeight(52),
                       alignment: Alignment.centerLeft,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -187,7 +190,9 @@ class _AddRunScreenState extends State<AddRunScreen> {
                     decoration: const InputDecoration(
                       hintText: 'e.g. 5.0',
                       suffixText: 'km',
-                      border: OutlineInputBorder(),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.all(Radius.circular(14)),
+                      ),
                     ),
                     validator: (value) {
                       final distance = double.tryParse(value?.trim() ?? '');
@@ -248,7 +253,9 @@ class _AddRunScreenState extends State<AddRunScreen> {
                     textInputAction: TextInputAction.newline,
                     decoration: const InputDecoration(
                       hintText: 'How did the run feel?',
-                      border: OutlineInputBorder(),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.all(Radius.circular(14)),
+                      ),
                     ),
                   ),
                 ],
@@ -263,7 +270,11 @@ class _AddRunScreenState extends State<AddRunScreen> {
               ),
               child: Row(
                 children: [
-                  Icon(Icons.speed, color: colors.onSecondaryContainer, size: 28),
+                  Icon(
+                    Icons.speed,
+                    color: colors.onSecondaryContainer,
+                    size: 28,
+                  ),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(
@@ -308,11 +319,14 @@ class _AddRunScreenState extends State<AddRunScreen> {
                 _isSaving
                     ? 'Saving…'
                     : _isEditing
-                        ? 'Save changes'
-                        : 'Save run',
+                    ? 'Save changes'
+                    : 'Save run',
               ),
               style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 16),
+                minimumSize: const Size.fromHeight(56),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
               ),
             ),
           ],
@@ -349,7 +363,17 @@ class _DurationField extends StatelessWidget {
         textAlign: TextAlign.center,
         decoration: InputDecoration(
           labelText: label,
-          border: const OutlineInputBorder(),
+          border: const OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(14)),
+          ),
+          enabledBorder: const OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(14)),
+            borderSide: BorderSide(color: Color(0xFFE5E7EB)),
+          ),
+          focusedBorder: const OutlineInputBorder(
+            borderRadius: BorderRadius.all(Radius.circular(14)),
+            borderSide: BorderSide(color: Color(0xFF29A8E0), width: 1.5),
+          ),
         ),
         validator: validator,
       ),
