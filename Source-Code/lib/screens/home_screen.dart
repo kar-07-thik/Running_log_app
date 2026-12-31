@@ -97,48 +97,45 @@ class HomeScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
           children: [
             Text(
-              'Running Log',
+              'Running Journal',
               style: textTheme.headlineMedium?.copyWith(
                 fontWeight: FontWeight.w800,
               ),
             ),
             const SizedBox(height: 4),
             Text(
-              entries.isEmpty
-                  ? 'No runs logged yet'
-                  : '${entries.length} ${entries.length == 1 ? 'run' : 'runs'} saved',
+              'A little better every run',
               style: textTheme.titleMedium?.copyWith(
                 color: colors.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
             _WeeklySummaryCard(
-              weekStart: weekStart,
               totalDistanceKm: weeklyDistance,
               totalDurationSeconds: weeklyDurationSeconds,
               runCount: weeklyEntries.length,
               averagePaceSecondsPerKm: averagePaceSecondsPerKm,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             _WeeklyBarChartCard(
               weekStart: weekStart,
               today: reference,
               dailyDistances: dailyDistances,
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
             if (entries.isEmpty)
               _EmptyState(onAddRun: onAddRun)
             else ...[
               Text(
-                'All runs',
+                'Your runs',
                 style: textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
               ...entries.map(
                 (entry) => Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.only(bottom: 16),
                   child: RunEntryCard(
                     entry: entry,
                     onEdit: onEditRun == null ? null : () => onEditRun!(entry),
@@ -165,14 +162,12 @@ class HomeScreen extends StatelessWidget {
 
 class _WeeklySummaryCard extends StatelessWidget {
   const _WeeklySummaryCard({
-    required this.weekStart,
     required this.totalDistanceKm,
     required this.totalDurationSeconds,
     required this.runCount,
     required this.averagePaceSecondsPerKm,
   });
 
-  final DateTime weekStart;
   final double totalDistanceKm;
   final int totalDurationSeconds;
   final int runCount;
@@ -182,34 +177,39 @@ class _WeeklySummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final weekEnd = weekStart.add(const Duration(days: 6));
 
     return Container(
       key: const ValueKey('weekly-summary-card'),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: colors.primaryContainer,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Text(
+            'This week',
+            style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 16),
           Row(
             children: [
-              Icon(Icons.calendar_month_outlined, color: colors.primary),
-              const SizedBox(width: 8),
-              Text(
-                'THIS WEEK',
-                style: textTheme.labelLarge?.copyWith(
-                  color: colors.primary,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.0,
+              Expanded(
+                child: _SummaryStat(
+                  icon: Icons.route_outlined,
+                  label: 'Distance',
+                  value: '${totalDistanceKm.toStringAsFixed(2)} km',
                 ),
               ),
-              const Spacer(),
-              Text(
-                '${_shortDate(weekStart)} – ${_shortDate(weekEnd)}',
-                style: textTheme.labelMedium,
+              const SizedBox(width: 16),
+              Expanded(
+                child: _SummaryStat(
+                  icon: Icons.schedule_outlined,
+                  label: 'Time',
+                  value: formatDuration(totalDurationSeconds),
+                ),
               ),
             ],
           ),
@@ -218,26 +218,15 @@ class _WeeklySummaryCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _SummaryStat(
-                  label: 'Distance',
-                  value: '${totalDistanceKm.toStringAsFixed(2)} km',
+                  icon: Icons.directions_run_outlined,
+                  label: 'Runs',
+                  value: '$runCount',
                 ),
               ),
+              const SizedBox(width: 16),
               Expanded(
                 child: _SummaryStat(
-                  label: 'Total time',
-                  value: formatDuration(totalDurationSeconds),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: _SummaryStat(label: 'Runs', value: '$runCount'),
-              ),
-              Expanded(
-                child: _SummaryStat(
+                  icon: Icons.speed_outlined,
                   label: 'Avg pace',
                   value: averagePaceSecondsPerKm == null
                       ? '— min/km'
@@ -253,8 +242,13 @@ class _WeeklySummaryCard extends StatelessWidget {
 }
 
 class _SummaryStat extends StatelessWidget {
-  const _SummaryStat({required this.label, required this.value});
+  const _SummaryStat({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
 
+  final IconData icon;
   final String label;
   final String value;
 
@@ -263,19 +257,42 @@ class _SummaryStat extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Row(
       children: [
-        Text(
-          label,
-          style: textTheme.labelMedium?.copyWith(
-            color: colors.onSurfaceVariant,
+        Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: colors.primaryContainer,
+            borderRadius: BorderRadius.circular(12),
           ),
+          child: Icon(icon, color: colors.primary, size: 22),
         ),
-        const SizedBox(height: 2),
-        Text(
-          value,
-          style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.labelMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -427,5 +444,3 @@ class _EmptyState extends StatelessWidget {
     );
   }
 }
-
-String _shortDate(DateTime date) => '${date.month}/${date.day}';

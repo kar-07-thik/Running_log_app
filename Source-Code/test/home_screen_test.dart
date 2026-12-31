@@ -31,12 +31,19 @@ void main() {
     await tester.pumpWidget(
       buildSubject(entries: const [], onAddRun: () => tapped = true),
     );
+    await tester.pumpAndSettle();
 
-    expect(find.text('No runs yet'), findsOneWidget);
+    expect(find.text('Running Journal'), findsOneWidget);
+    expect(find.text('A little better every run'), findsOneWidget);
+    expect(find.text('This week'), findsOneWidget);
     expect(find.text('0.00 km'), findsOneWidget);
     expect(find.text('0:00'), findsOneWidget);
     expect(find.text('0'), findsOneWidget);
     expect(find.text('— min/km'), findsOneWidget);
+
+    await tester.drag(find.byType(ListView).last, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(find.text('No runs yet'), findsOneWidget);
 
     for (var i = 0; i < 7; i++) {
       final bar = tester.widget<Container>(find.byKey(ValueKey('day-bar-$i')));
@@ -44,6 +51,8 @@ void main() {
       expect(decoration.color, const Color(0xFFE5E7EB));
     }
 
+    await tester.drag(find.byType(ListView).last, const Offset(0, -300));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Log a run'));
     expect(tapped, isTrue);
   });
@@ -83,10 +92,11 @@ void main() {
       ];
 
       await tester.pumpWidget(buildSubject(entries: entries));
+      await tester.pumpAndSettle();
 
       // Weekly summary: 5 + 10 = 15.00 km, 25:00 + 1:00:00 = 1:25:00 (5100s),
       // 2 runs, avg pace = 5100 / 15 = 340s = 5:40 min/km.
-      expect(find.text('THIS WEEK'), findsOneWidget);
+      expect(find.text('This week'), findsOneWidget);
       expect(find.text('15.00 km'), findsOneWidget);
       expect(find.text('1:25:00'), findsOneWidget);
       expect(find.text('2'), findsOneWidget);
@@ -107,7 +117,9 @@ void main() {
 
       // All 4 saved runs are still listed below.
       expect(find.text('No runs yet'), findsNothing);
-      expect(find.text('4 runs saved'), findsOneWidget);
+      expect(find.text('Your runs'), findsOneWidget);
+      await tester.drag(find.byType(ListView).last, const Offset(0, -300));
+      await tester.pumpAndSettle();
       expect(find.text('Thu, Dec 31'), findsOneWidget);
       expect(find.text('5.00 km'), findsOneWidget);
       expect(find.text('25:00  ·  5:00 min/km'), findsOneWidget);
@@ -161,6 +173,8 @@ void main() {
       );
 
       // Tap delete on Run 1 (Thu, Dec 31 - 5 km) and cancel.
+      await tester.drag(find.byType(ListView).last, const Offset(0, -300));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('delete-run-1')));
       await tester.pumpAndSettle();
       expect(find.text('Delete run?'), findsOneWidget);
@@ -169,7 +183,7 @@ void main() {
 
       // Still present.
       expect(find.text('15.00 km'), findsOneWidget);
-      expect(find.text('2 runs saved'), findsOneWidget);
+      expect(find.text('Your runs'), findsOneWidget);
 
       // Tap delete again and confirm.
       await tester.tap(find.byKey(const ValueKey('delete-run-1')));
@@ -178,7 +192,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // List, totals, and chart updated immediately.
-      expect(find.text('1 run saved'), findsOneWidget);
+      expect(find.text('Your runs'), findsOneWidget);
       expect(find.text('10.00 km'), findsNWidgets(2));
       expect(find.text('1:00:00'), findsOneWidget);
       expect(find.text('6:00 min/km'), findsOneWidget);
