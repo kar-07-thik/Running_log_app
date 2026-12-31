@@ -11,12 +11,41 @@ class HomeScreen extends StatelessWidget {
     super.key,
     required this.entries,
     this.onAddRun,
+    this.onEditRun,
+    this.onDeleteRun,
     this.now,
   });
 
   final List<RunEntry> entries;
   final VoidCallback? onAddRun;
+  final void Function(RunEntry entry)? onEditRun;
+  final void Function(RunEntry entry)? onDeleteRun;
   final DateTime? now;
+
+  Future<void> _confirmDelete(BuildContext context, RunEntry entry) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete run?'),
+        content: const Text(
+          'Are you sure you want to delete this run? This cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      onDeleteRun?.call(entry);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -107,7 +136,13 @@ class HomeScreen extends StatelessWidget {
               ...entries.map(
                 (entry) => Padding(
                   padding: const EdgeInsets.only(bottom: 10),
-                  child: RunEntryCard(entry: entry),
+                  child: RunEntryCard(
+                    entry: entry,
+                    onEdit: onEditRun == null ? null : () => onEditRun!(entry),
+                    onDelete: onDeleteRun == null
+                        ? null
+                        : () => _confirmDelete(context, entry),
+                  ),
                 ),
               ),
             ],

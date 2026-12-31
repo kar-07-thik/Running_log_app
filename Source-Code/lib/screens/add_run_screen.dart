@@ -9,10 +9,12 @@ class AddRunScreen extends StatefulWidget {
     super.key,
     this.storageService,
     this.onSave,
+    this.initialRun,
   });
 
   final StorageService? storageService;
   final Future<void> Function(RunEntry entry)? onSave;
+  final RunEntry? initialRun;
 
   @override
   State<AddRunScreen> createState() => _AddRunScreenState();
@@ -29,6 +31,25 @@ class _AddRunScreenState extends State<AddRunScreen> {
   bool _isSaving = false;
 
   late final StorageService _storage = widget.storageService ?? StorageService();
+
+  bool get _isEditing => widget.initialRun != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initialRun;
+    if (initial != null) {
+      _date = initial.date;
+      _distanceController.text = initial.distanceKm.toString();
+      final hours = initial.durationSeconds ~/ 3600;
+      final minutes = (initial.durationSeconds % 3600) ~/ 60;
+      final seconds = initial.durationSeconds % 60;
+      _hoursController.text = hours.toString();
+      _minutesController.text = minutes.toString();
+      _secondsController.text = seconds.toString();
+      _noteController.text = initial.note ?? '';
+    }
+  }
 
   int get _durationSeconds {
     final hours = int.tryParse(_hoursController.text.trim()) ?? 0;
@@ -79,7 +100,8 @@ class _AddRunScreenState extends State<AddRunScreen> {
 
     final trimmedNote = _noteController.text.trim();
     final entry = RunEntry(
-      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      id: widget.initialRun?.id ??
+          DateTime.now().microsecondsSinceEpoch.toString(),
       date: DateTime(_date.year, _date.month, _date.day),
       distanceKm: double.parse(_distanceController.text.trim()),
       durationSeconds: _durationSeconds,
@@ -92,8 +114,12 @@ class _AddRunScreenState extends State<AddRunScreen> {
         await widget.onSave!(entry);
       } else {
         final existing = await _storage.loadRuns();
-        final updated = [entry, ...existing]
-          ..sort((a, b) => b.date.compareTo(a.date));
+        final updated = _isEditing
+            ? existing
+                .map((run) => run.id == entry.id ? entry : run)
+                .toList()
+            : [entry, ...existing];
+        updated.sort((a, b) => b.date.compareTo(a.date));
         final saved = await _storage.saveRuns(updated);
         if (!saved) {
           throw StateError('Your run could not be saved on this device.');
@@ -123,7 +149,7 @@ class _AddRunScreenState extends State<AddRunScreen> {
     final pace = _pace;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Add Run')),
+      appBar: AppBar(title: Text(_isEditing ? 'Edit Run' : 'Add Run')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
@@ -278,7 +304,13 @@ class _AddRunScreenState extends State<AddRunScreen> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.check),
-              label: Text(_isSaving ? 'Saving…' : 'Save run'),
+              label: Text(
+                _isSaving
+                    ? 'Saving…'
+                    : _isEditing
+                        ? 'Save changes'
+                        : 'Save run',
+              ),
               style: FilledButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 16),
               ),

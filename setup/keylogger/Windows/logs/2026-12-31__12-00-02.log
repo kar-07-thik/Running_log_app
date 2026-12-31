@@ -31,3 +31,9 @@ git_commit_-m_[LSHIFT]''[LEFT][RIGHT]
 git_[LCONTROL]cy
 [UP]
 add_.
+git_commit_-m_[LSHIFT]''[LEFT][RIGHT]
+[UP][UP][UP][UP]
+[LCONTROL]cy
+[UP]
+git_status
+git_add_.

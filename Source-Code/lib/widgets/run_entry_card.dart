@@ -3,9 +3,16 @@ import 'package:material_ui/material_ui.dart';
 import '../models/run_entry.dart';
 
 class RunEntryCard extends StatelessWidget {
-  const RunEntryCard({super.key, required this.entry});
+  const RunEntryCard({
+    super.key,
+    required this.entry,
+    this.onEdit,
+    this.onDelete,
+  });
 
   final RunEntry entry;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -73,6 +80,22 @@ class RunEntryCard extends StatelessWidget {
                 .titleSmall
                 ?.copyWith(fontWeight: FontWeight.w800),
           ),
+          if (onEdit != null) ...[
+            const SizedBox(width: 4),
+            IconButton(
+              key: ValueKey('edit-run-${entry.id}'),
+              tooltip: 'Edit run',
+              icon: const Icon(Icons.edit_outlined, size: 20),
+              onPressed: onEdit,
+            ),
+          ],
+          if (onDelete != null)
+            IconButton(
+              key: ValueKey('delete-run-${entry.id}'),
+              tooltip: 'Delete run',
+              icon: Icon(Icons.delete_outline, size: 20, color: colors.error),
+              onPressed: onDelete,
+            ),
         ],
       ),
     );

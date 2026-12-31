@@ -120,4 +120,71 @@ void main() {
       expect(find.text('43:30  ·  6:00 min/km'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'asks confirmation before deleting and updates list, totals, and chart',
+    (tester) async {
+      final initialEntries = [
+        RunEntry(
+          id: '1',
+          date: DateTime(2026, 12, 31),
+          distanceKm: 5.0,
+          durationSeconds: 1500,
+        ),
+        RunEntry(
+          id: '2',
+          date: DateTime(2026, 12, 29),
+          distanceKm: 10.0,
+          durationSeconds: 3600,
+        ),
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: StatefulBuilder(
+            builder: (context, setState) {
+              return HomeScreen(
+                entries: initialEntries,
+                now: pinnedNow,
+                onDeleteRun: (entry) {
+                  setState(() {
+                    initialEntries.removeWhere((item) => item.id == entry.id);
+                  });
+                },
+              );
+            },
+          ),
+        ),
+      );
+
+      // Tap delete on Run 1 (Thu, Dec 31 - 5 km) and cancel.
+      await tester.tap(find.byKey(const ValueKey('delete-run-1')));
+      await tester.pumpAndSettle();
+      expect(find.text('Delete run?'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      // Still present.
+      expect(find.text('15.00 km'), findsOneWidget);
+      expect(find.text('2 runs saved'), findsOneWidget);
+
+      // Tap delete again and confirm.
+      await tester.tap(find.byKey(const ValueKey('delete-run-1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+
+      // List, totals, and chart updated immediately.
+      expect(find.text('1 run saved'), findsOneWidget);
+      expect(find.text('10.00 km'), findsNWidgets(2));
+      expect(find.text('1:00:00'), findsOneWidget);
+      expect(find.text('6:00 min/km'), findsOneWidget);
+
+      final thuBar = tester.widget<Container>(find.byKey(const ValueKey('day-bar-3')));
+      expect((thuBar.decoration! as BoxDecoration).color, const Color(0xFFE5E7EB));
+      final tueBar = tester.widget<Container>(find.byKey(const ValueKey('day-bar-1')));
+      expect((tueBar.decoration! as BoxDecoration).color, const Color(0xFF87CEEB));
+    },
+  );
 }
