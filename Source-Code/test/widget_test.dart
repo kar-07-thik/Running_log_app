@@ -35,7 +35,7 @@ void main() {
     await tester.enterText(find.byType(TextFormField).at(2), '30');
     await tester.pump();
 
-    expect(find.textContaining('6:00 /km'), findsOneWidget);
+    expect(find.textContaining('6:00 min/km'), findsOneWidget);
     await tester.drag(find.byType(ListView).last, const Offset(0, -500));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save run'));
@@ -47,7 +47,7 @@ void main() {
     await tester.tap(find.text('Journal'));
     await tester.pumpAndSettle();
     expect(find.text('5.00 km'), findsOneWidget);
-    expect(find.textContaining('6:00 /km'), findsOneWidget);
+    expect(find.textContaining('6:00 min/km'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpWidget(const RunningLogApp());

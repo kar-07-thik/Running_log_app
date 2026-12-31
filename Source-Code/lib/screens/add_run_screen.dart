@@ -253,19 +253,15 @@ class _AddRunScreenState extends State<AddRunScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          pace == null ? '— /km' : '${formatPace(pace)} /km',
+                          pace == null
+                              ? '— min/km'
+                              : '${formatPace(pace)} min/km',
                           style: textTheme.headlineSmall?.copyWith(
                             fontWeight: FontWeight.w800,
                             color: colors.onSecondaryContainer,
                           ),
                         ),
                       ],
-                    ),
-                  ),
-                  Text(
-                    'min/km',
-                    style: textTheme.bodySmall?.copyWith(
-                      color: colors.onSecondaryContainer,
                     ),
                   ),
                 ],

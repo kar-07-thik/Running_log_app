@@ -206,7 +206,9 @@ class _RunEntryScreenState extends State<RunEntryScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        pace == null ? '— /km' : '${formatPace(pace)} /km',
+                        pace == null
+                            ? '— min/km'
+                            : '${formatPace(pace)} min/km',
                         style: Theme.of(context).textTheme.headlineSmall
                             ?.copyWith(
                               fontWeight: FontWeight.w800,
@@ -215,11 +217,6 @@ class _RunEntryScreenState extends State<RunEntryScreen> {
                       ),
                     ],
                   ),
-                ),
-                Text(
-                  'min/km',
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: colors.onSecondaryContainer),
                 ),
               ],
             ),

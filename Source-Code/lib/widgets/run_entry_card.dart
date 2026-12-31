@@ -46,7 +46,7 @@ class RunEntryCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${formatDuration(entry.durationSeconds)}  ·  ${formatPace(entry.paceSecondsPerKm)} /km',
+                  '${formatDuration(entry.durationSeconds)}  ·  ${formatPace(entry.paceSecondsPerKm)} min/km',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: colors.onSurfaceVariant,
                       ),

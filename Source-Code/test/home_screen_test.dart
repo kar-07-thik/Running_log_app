@@ -69,24 +69,24 @@ void main() {
     expect(find.text('No runs yet'), findsNothing);
     expect(find.text('4 runs saved'), findsOneWidget);
 
-    // Run 1: Thu, Dec 31 | 5.00 km | 30:00 | 6:00 /km
+    // Run 1: Thu, Dec 31 | 5.00 km | 30:00 | 6:00 min/km
     expect(find.text('Thu, Dec 31'), findsOneWidget);
     expect(find.text('5.00 km'), findsOneWidget);
-    expect(find.text('30:00  ·  6:00 /km'), findsOneWidget);
+    expect(find.text('30:00  ·  6:00 min/km'), findsOneWidget);
 
-    // Run 2: Tue, Dec 29 | 10.00 km | 1:00:00 | 6:00 /km
+    // Run 2: Tue, Dec 29 | 10.00 km | 1:00:00 | 6:00 min/km
     expect(find.text('Tue, Dec 29'), findsOneWidget);
     expect(find.text('10.00 km'), findsOneWidget);
-    expect(find.text('1:00:00  ·  6:00 /km'), findsOneWidget);
+    expect(find.text('1:00:00  ·  6:00 min/km'), findsOneWidget);
 
-    // Run 3: Sun, Dec 27 | 3.50 km | 21:00 | 6:00 /km
+    // Run 3: Sun, Dec 27 | 3.50 km | 21:00 | 6:00 min/km
     expect(find.text('Sun, Dec 27'), findsOneWidget);
     expect(find.text('3.50 km'), findsOneWidget);
-    expect(find.text('21:00  ·  6:00 /km'), findsOneWidget);
+    expect(find.text('21:00  ·  6:00 min/km'), findsOneWidget);
 
-    // Run 4: Fri, Dec 25 | 7.25 km | 43:30 | 6:00 /km
+    // Run 4: Fri, Dec 25 | 7.25 km | 43:30 | 6:00 min/km
     expect(find.text('Fri, Dec 25'), findsOneWidget);
     expect(find.text('7.25 km'), findsOneWidget);
-    expect(find.text('43:30  ·  6:00 /km'), findsOneWidget);
+    expect(find.text('43:30  ·  6:00 min/km'), findsOneWidget);
   });
 }
