@@ -8,6 +8,17 @@ import '../models/user_profile.dart';
 class StorageService {
   static const _runsKey = 'run_entries';
   static const _profileKey = 'user_profile';
+  static const _welcomeCompleteKey = 'welcome_complete';
+
+  Future<bool> isWelcomeComplete() async {
+    final preferences = await SharedPreferences.getInstance();
+    return preferences.getBool(_welcomeCompleteKey) ?? false;
+  }
+
+  Future<bool> setWelcomeComplete() async {
+    final preferences = await SharedPreferences.getInstance();
+    return preferences.setBool(_welcomeCompleteKey, true);
+  }
 
   Future<List<RunEntry>> loadRuns() async {
     final preferences = await SharedPreferences.getInstance();
@@ -69,6 +80,8 @@ class StorageService {
   Future<bool> deleteAllData() async {
     final runsDeleted = await deleteRuns();
     final profileDeleted = await deleteUserProfile();
-    return runsDeleted && profileDeleted;
+    final preferences = await SharedPreferences.getInstance();
+    final welcomeDeleted = await preferences.remove(_welcomeCompleteKey);
+    return runsDeleted && profileDeleted && welcomeDeleted;
   }
 }

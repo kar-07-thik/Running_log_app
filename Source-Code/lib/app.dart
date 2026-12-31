@@ -6,6 +6,7 @@ import 'screens/history_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/stats_screen.dart';
+import 'screens/welcome_screen.dart';
 import 'services/storage_service.dart';
 import 'theme/app_theme.dart';
 
@@ -15,7 +16,7 @@ class RunningLogApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Source Code Run Log',
+      title: 'Running journal',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       home: const JournalShell(),
@@ -36,6 +37,7 @@ class _JournalShellState extends State<JournalShell> {
   List<RunEntry> _entries = [];
   int _selectedIndex = 0;
   bool _isLoading = true;
+  bool _showWelcome = false;
   String? _loadError;
 
   @override
@@ -51,9 +53,11 @@ class _JournalShellState extends State<JournalShell> {
     });
     try {
       final decoded = await _storageService.loadRuns();
+      final welcomeComplete = await _storageService.isWelcomeComplete();
       if (!mounted) return;
       setState(() {
         _entries = decoded;
+        _showWelcome = !welcomeComplete;
         _isLoading = false;
       });
     } catch (error) {
@@ -63,6 +67,15 @@ class _JournalShellState extends State<JournalShell> {
         _isLoading = false;
       });
     }
+  }
+
+  Future<void> _completeWelcome() async {
+    final saved = await _storageService.setWelcomeComplete();
+    if (!saved) {
+      throw StateError('Could not finish welcome setup.');
+    }
+    if (!mounted) return;
+    setState(() => _showWelcome = false);
   }
 
   Future<void> _saveRun(RunEntry entry) async {
@@ -152,6 +165,10 @@ class _JournalShellState extends State<JournalShell> {
           ),
         ),
       );
+    }
+
+    if (_showWelcome) {
+      return WelcomeScreen(onGetStarted: _completeWelcome);
     }
 
     final screens = [

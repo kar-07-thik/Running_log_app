@@ -18,6 +18,11 @@ void main() {
     await tester.pumpWidget(const RunningLogApp());
     await tester.pumpAndSettle();
 
+    expect(find.text('Running journal'), findsOneWidget);
+    expect(find.text('a little better every run'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('get-started-button')));
+    await tester.pumpAndSettle();
+
     expect(find.text('Running Journal'), findsOneWidget);
     expect(find.text('This week'), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
@@ -29,6 +34,8 @@ void main() {
 
   testWidgets('Pace is calculated and the run can be saved', (tester) async {
     await tester.pumpWidget(const RunningLogApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('get-started-button')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('add-run-button')));
     await tester.pumpAndSettle();
@@ -83,5 +90,8 @@ void main() {
     expect(await storage.loadRuns(), isEmpty);
     expect(await storage.deleteUserProfile(), isTrue);
     expect(await storage.loadUserProfile(), isNull);
+    expect(await storage.isWelcomeComplete(), isFalse);
+    expect(await storage.setWelcomeComplete(), isTrue);
+    expect(await storage.isWelcomeComplete(), isTrue);
   });
 }
