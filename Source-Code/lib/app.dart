@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'models/run_entry.dart';
+import 'models/user_profile.dart';
 import 'screens/add_run_screen.dart';
+import 'screens/basic_information_screen.dart';
 import 'screens/history_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/profile_screen.dart';
@@ -38,6 +40,7 @@ class _JournalShellState extends State<JournalShell> {
   int _selectedIndex = 0;
   bool _isLoading = true;
   bool _showWelcome = false;
+  bool _showBasicInformation = false;
   String? _loadError;
 
   @override
@@ -69,13 +72,31 @@ class _JournalShellState extends State<JournalShell> {
     }
   }
 
-  Future<void> _completeWelcome() async {
-    final saved = await _storageService.setWelcomeComplete();
-    if (!saved) {
+  void _startBasicInformation() {
+    setState(() {
+      _showWelcome = false;
+      _showBasicInformation = true;
+    });
+  }
+
+  Future<void> _completeBasicInformation(UserProfile profile) async {
+    final profileSaved = await _storageService.saveUserProfile(profile);
+    if (!profileSaved) {
+      throw StateError('Your profile could not be saved on this device.');
+    }
+    final welcomeSaved = await _storageService.setWelcomeComplete();
+    if (!welcomeSaved) {
       throw StateError('Could not finish welcome setup.');
     }
     if (!mounted) return;
-    setState(() => _showWelcome = false);
+    setState(() => _showBasicInformation = false);
+  }
+
+  void _backToWelcome() {
+    setState(() {
+      _showBasicInformation = false;
+      _showWelcome = true;
+    });
   }
 
   Future<void> _saveRun(RunEntry entry) async {
@@ -168,7 +189,13 @@ class _JournalShellState extends State<JournalShell> {
     }
 
     if (_showWelcome) {
-      return WelcomeScreen(onGetStarted: _completeWelcome);
+      return WelcomeScreen(onGetStarted: _startBasicInformation);
+    }
+    if (_showBasicInformation) {
+      return BasicInformationScreen(
+        onBack: _backToWelcome,
+        onNext: _completeBasicInformation,
+      );
     }
 
     final screens = [
