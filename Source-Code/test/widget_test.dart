@@ -18,17 +18,19 @@ void main() {
     await tester.pumpWidget(const RunningLogApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('Running Log'), findsOneWidget);
-    expect(find.text('THIS WEEK'), findsOneWidget);
-    expect(find.text('Overview'), findsOneWidget);
-    expect(find.text('Journal'), findsOneWidget);
-    expect(find.text('Log a run'), findsNWidgets(2));
+    expect(find.text('Running Journal'), findsOneWidget);
+    expect(find.text('This week'), findsOneWidget);
+    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('Stats'), findsOneWidget);
+    expect(find.text('History'), findsOneWidget);
+    expect(find.text('Profile'), findsOneWidget);
+    expect(find.byKey(const ValueKey('add-run-button')), findsOneWidget);
   });
 
   testWidgets('Pace is calculated and the run can be saved', (tester) async {
     await tester.pumpWidget(const RunningLogApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Log a run').last);
+    await tester.tap(find.byKey(const ValueKey('add-run-button')));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byKey(const ValueKey('distance-input')), '5');
@@ -41,10 +43,11 @@ void main() {
     await tester.tap(find.text('Save run'));
     await tester.pumpAndSettle();
 
-    expect(find.text('5.0'), findsOneWidget);
-    expect(find.text('1 run  ·  30:00 total'), findsOneWidget);
+    expect(find.text('5.00 km'), findsOneWidget);
+    expect(find.text('30:00'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
 
-    await tester.tap(find.text('Journal'));
+    await tester.tap(find.text('History'));
     await tester.pumpAndSettle();
     expect(find.text('5.00 km'), findsOneWidget);
     expect(find.textContaining('6:00 min/km'), findsOneWidget);
@@ -52,7 +55,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpWidget(const RunningLogApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Journal'));
+    await tester.tap(find.text('History'));
     await tester.pumpAndSettle();
     expect(find.text('5.00 km'), findsOneWidget);
   });

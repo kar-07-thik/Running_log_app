@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'models/run_entry.dart';
-import 'screens/dashboard_screen.dart';
+import 'screens/add_run_screen.dart';
 import 'screens/history_screen.dart';
-import 'screens/run_entry_screen.dart';
+import 'screens/home_screen.dart';
+import 'screens/profile_screen.dart';
+import 'screens/stats_screen.dart';
 import 'services/storage_service.dart';
 import 'theme/app_theme.dart';
 
@@ -33,7 +35,6 @@ class _JournalShellState extends State<JournalShell> {
   final StorageService _storageService = StorageService();
   List<RunEntry> _entries = [];
   int _selectedIndex = 0;
-  int _formVersion = 0;
   bool _isLoading = true;
   String? _loadError;
 
@@ -74,12 +75,51 @@ class _JournalShellState extends State<JournalShell> {
     if (!mounted) return;
     setState(() {
       _entries = updatedEntries;
-      _formVersion++;
       _selectedIndex = 0;
     });
     _messengerKey.currentState?.showSnackBar(
       const SnackBar(content: Text('Run added to your journal')),
     );
+  }
+
+  Future<void> _openAddRun({RunEntry? initialRun}) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AddRunScreen(
+          onSave: initialRun == null
+              ? _saveRun
+              : (updated) async {
+                  final updatedEntries =
+                      _entries
+                          .map((run) => run.id == updated.id ? updated : run)
+                          .toList()
+                        ..sort((a, b) => b.date.compareTo(a.date));
+                  final saved = await _storageService.saveRuns(updatedEntries);
+                  if (!saved) {
+                    throw StateError(
+                      'Your run could not be saved on this device.',
+                    );
+                  }
+                  if (!mounted) return;
+                  setState(() {
+                    _entries = updatedEntries;
+                    _selectedIndex = 0;
+                  });
+                },
+          initialRun: initialRun,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _deleteRun(RunEntry entry) async {
+    final updatedEntries = _entries.where((run) => run.id != entry.id).toList();
+    final saved = await _storageService.saveRuns(updatedEntries);
+    if (!saved) {
+      throw StateError('Your run could not be deleted on this device.');
+    }
+    if (!mounted) return;
+    setState(() => _entries = updatedEntries);
   }
 
   @override
@@ -115,42 +155,176 @@ class _JournalShellState extends State<JournalShell> {
     }
 
     final screens = [
-      DashboardScreen(
+      HomeScreen(
         entries: _entries,
-        onAddRun: () => setState(() => _selectedIndex = 2),
+        onAddRun: _openAddRun,
+        onEditRun: (entry) => _openAddRun(initialRun: entry),
+        onDeleteRun: _deleteRun,
       ),
-      HistoryScreen(
-        entries: _entries,
-        onAddRun: () => setState(() => _selectedIndex = 2),
-      ),
-      RunEntryScreen(key: ValueKey(_formVersion), onSave: _saveRun),
+      StatsScreen(entries: _entries),
+      HistoryScreen(entries: _entries, onAddRun: _openAddRun),
+      const ProfileScreen(),
     ];
 
     return ScaffoldMessenger(
       key: _messengerKey,
       child: Scaffold(
+        extendBody: true,
         body: IndexedStack(index: _selectedIndex, children: screens),
-        bottomNavigationBar: NavigationBar(
+        bottomNavigationBar: _AppBottomNavigation(
           selectedIndex: _selectedIndex,
           onDestinationSelected: (index) =>
               setState(() => _selectedIndex = index),
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.space_dashboard_outlined),
-              selectedIcon: Icon(Icons.space_dashboard),
-              label: 'Overview',
+          onAddRun: _openAddRun,
+        ),
+      ),
+    );
+  }
+}
+
+class _AppBottomNavigation extends StatelessWidget {
+  const _AppBottomNavigation({
+    required this.selectedIndex,
+    required this.onDestinationSelected,
+    required this.onAddRun,
+  });
+
+  final int selectedIndex;
+  final ValueChanged<int> onDestinationSelected;
+  final Future<void> Function() onAddRun;
+
+  @override
+  Widget build(BuildContext context) {
+    const items = [
+      (icon: Icons.home_outlined, selectedIcon: Icons.home, label: 'Home'),
+      (
+        icon: Icons.bar_chart_outlined,
+        selectedIcon: Icons.bar_chart,
+        label: 'Stats',
+      ),
+      (
+        icon: Icons.history_outlined,
+        selectedIcon: Icons.history,
+        label: 'History',
+      ),
+      (
+        icon: Icons.person_outline,
+        selectedIcon: Icons.person,
+        label: 'Profile',
+      ),
+    ];
+
+    return SizedBox(
+      height: 78,
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.bottomCenter,
+        children: [
+          Container(
+            height: 78,
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              border: Border(top: BorderSide(color: Color(0xFFE5E7EB))),
             ),
-            NavigationDestination(
-              icon: Icon(Icons.menu_book_outlined),
-              selectedIcon: Icon(Icons.menu_book),
-              label: 'Journal',
+            child: Row(
+              children: [
+                _NavigationTab(
+                  item: items[0],
+                  selected: selectedIndex == 0,
+                  onTap: () => onDestinationSelected(0),
+                ),
+                _NavigationTab(
+                  item: items[1],
+                  selected: selectedIndex == 1,
+                  onTap: () => onDestinationSelected(1),
+                ),
+                const SizedBox(width: 64),
+                _NavigationTab(
+                  item: items[2],
+                  selected: selectedIndex == 2,
+                  onTap: () => onDestinationSelected(2),
+                ),
+                _NavigationTab(
+                  item: items[3],
+                  selected: selectedIndex == 3,
+                  onTap: () => onDestinationSelected(3),
+                ),
+              ],
             ),
-            NavigationDestination(
-              icon: Icon(Icons.add_circle_outline),
-              selectedIcon: Icon(Icons.add_circle),
-              label: 'Log a run',
+          ),
+          Positioned(
+            top: -20,
+            child: Material(
+              color: const Color(0xFF29A8E0),
+              shape: const CircleBorder(),
+              elevation: 0,
+              child: InkWell(
+                key: const ValueKey('add-run-button'),
+                customBorder: const CircleBorder(),
+                onTap: onAddRun,
+                child: const SizedBox(
+                  width: 56,
+                  height: 56,
+                  child: Icon(Icons.add, color: Colors.white, size: 30),
+                ),
+              ),
             ),
-          ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NavigationTab extends StatelessWidget {
+  const _NavigationTab({
+    required this.item,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final ({IconData icon, IconData selectedIcon, String label}) item;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Center(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: selected ? const Color(0xFFE3F2FB) : Colors.transparent,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  selected ? item.selectedIcon : item.icon,
+                  size: 22,
+                  color: selected
+                      ? const Color(0xFF29A8E0)
+                      : const Color(0xFF6B7280),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  item.label,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: selected
+                        ? const Color(0xFF29A8E0)
+                        : const Color(0xFF6B7280),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
