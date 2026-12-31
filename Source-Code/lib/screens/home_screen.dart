@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/run_entry.dart';
 import '../widgets/run_entry_card.dart';
 
-const Color _skyBlueBarColor = Color(0xFF87CEEB);
+const Color _skyBlueBarColor = Color(0xFF29A8E0);
 const Color _emptyDayBarColor = Color(0xFFE5E7EB);
 
 class HomeScreen extends StatelessWidget {
@@ -52,8 +52,11 @@ class HomeScreen extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final reference = now ?? DateTime.now();
-    final weekStart = DateTime(reference.year, reference.month, reference.day)
-        .subtract(Duration(days: reference.weekday - DateTime.monday));
+    final weekStart = DateTime(
+      reference.year,
+      reference.month,
+      reference.day,
+    ).subtract(Duration(days: reference.weekday - DateTime.monday));
     final weekEnd = weekStart.add(const Duration(days: 7));
 
     final weeklyEntries = entries
@@ -73,8 +76,8 @@ class HomeScreen extends StatelessWidget {
     );
     final averagePaceSecondsPerKm =
         weeklyDistance > 0 && weeklyDurationSeconds > 0
-            ? weeklyDurationSeconds / weeklyDistance
-            : null;
+        ? weeklyDurationSeconds / weeklyDistance
+        : null;
 
     final dailyDistances = List<double>.generate(7, (dayOffset) {
       final day = weekStart.add(Duration(days: dayOffset));
@@ -231,10 +234,7 @@ class _WeeklySummaryCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: _SummaryStat(
-                  label: 'Runs',
-                  value: '$runCount',
-                ),
+                child: _SummaryStat(label: 'Runs', value: '$runCount'),
               ),
               Expanded(
                 child: _SummaryStat(
@@ -253,10 +253,7 @@ class _WeeklySummaryCard extends StatelessWidget {
 }
 
 class _SummaryStat extends StatelessWidget {
-  const _SummaryStat({
-    required this.label,
-    required this.value,
-  });
+  const _SummaryStat({required this.label, required this.value});
 
   final String label;
   final String value;
@@ -278,9 +275,7 @@ class _SummaryStat extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           value,
-          style: textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
+          style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
         ),
       ],
     );
@@ -322,13 +317,11 @@ class _WeeklyBarChartCard extends StatelessWidget {
         children: [
           Text(
             'Distance per day (km)',
-            style: textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
+            style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 16),
           SizedBox(
-            height: 118,
+            height: 122,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: List.generate(7, (index) {
@@ -338,8 +331,8 @@ class _WeeklyBarChartCard extends StatelessWidget {
                 final isToday = DateUtils.isSameDay(dayDate, today);
                 final barHeight = hasRun
                     ? 12 +
-                        (distance / (maxDistance == 0 ? 1 : maxDistance)) *
-                            (maxBarHeight - 12)
+                          (distance / (maxDistance == 0 ? 1 : maxDistance)) *
+                              (maxBarHeight - 12)
                     : minEmptyBarHeight;
 
                 return Expanded(
@@ -369,8 +362,9 @@ class _WeeklyBarChartCard extends StatelessWidget {
                       Text(
                         const ['M', 'T', 'W', 'T', 'F', 'S', 'S'][index],
                         style: textTheme.labelSmall?.copyWith(
-                          color:
-                              isToday ? colors.primary : colors.onSurfaceVariant,
+                          color: isToday
+                              ? colors.primary
+                              : colors.onSurfaceVariant,
                           fontWeight: isToday ? FontWeight.w800 : null,
                         ),
                       ),
@@ -406,17 +400,11 @@ class _EmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            Icons.directions_run_outlined,
-            size: 48,
-            color: colors.primary,
-          ),
+          Icon(Icons.directions_run_outlined, size: 48, color: colors.primary),
           const SizedBox(height: 12),
           Text(
             'No runs yet',
-            style: textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
+            style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
           Text(

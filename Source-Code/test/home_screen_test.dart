@@ -94,10 +94,12 @@ void main() {
 
       // Bar chart colors: Tue (index 1) and Thu (index 3) are sky blue; others light grey.
       for (var i = 0; i < 7; i++) {
-        final bar = tester.widget<Container>(find.byKey(ValueKey('day-bar-$i')));
+        final bar = tester.widget<Container>(
+          find.byKey(ValueKey('day-bar-$i')),
+        );
         final decoration = bar.decoration! as BoxDecoration;
         if (i == 1 || i == 3) {
-          expect(decoration.color, const Color(0xFF87CEEB));
+          expect(decoration.color, const Color(0xFF29A8E0));
         } else {
           expect(decoration.color, const Color(0xFFE5E7EB));
         }
@@ -181,10 +183,20 @@ void main() {
       expect(find.text('1:00:00'), findsOneWidget);
       expect(find.text('6:00 min/km'), findsOneWidget);
 
-      final thuBar = tester.widget<Container>(find.byKey(const ValueKey('day-bar-3')));
-      expect((thuBar.decoration! as BoxDecoration).color, const Color(0xFFE5E7EB));
-      final tueBar = tester.widget<Container>(find.byKey(const ValueKey('day-bar-1')));
-      expect((tueBar.decoration! as BoxDecoration).color, const Color(0xFF87CEEB));
+      final thuBar = tester.widget<Container>(
+        find.byKey(const ValueKey('day-bar-3')),
+      );
+      expect(
+        (thuBar.decoration! as BoxDecoration).color,
+        const Color(0xFFE5E7EB),
+      );
+      final tueBar = tester.widget<Container>(
+        find.byKey(const ValueKey('day-bar-1')),
+      );
+      expect(
+        (tueBar.decoration! as BoxDecoration).color,
+        const Color(0xFF29A8E0),
+      );
     },
   );
 }
