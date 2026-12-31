@@ -4,12 +4,14 @@ class RunEntry {
     required this.date,
     required this.distanceKm,
     required this.durationSeconds,
+    this.note,
   });
 
   final String id;
   final DateTime date;
   final double distanceKm;
   final int durationSeconds;
+  final String? note;
 
   double get paceSecondsPerKm => durationSeconds / distanceKm;
 
@@ -18,6 +20,7 @@ class RunEntry {
     date: DateTime.parse(json['date'] as String),
     distanceKm: (json['distanceKm'] as num).toDouble(),
     durationSeconds: json['durationSeconds'] as int,
+    note: json['note'] as String?,
   );
 
   Map<String, dynamic> toJson() => {
@@ -25,6 +28,7 @@ class RunEntry {
     'date': date.toIso8601String(),
     'distanceKm': distanceKm,
     'durationSeconds': durationSeconds,
+    if (note != null && note!.isNotEmpty) 'note': note,
   };
 }
 

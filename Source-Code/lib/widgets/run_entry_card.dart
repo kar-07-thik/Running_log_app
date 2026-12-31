@@ -51,6 +51,17 @@ class RunEntryCard extends StatelessWidget {
                         color: colors.onSurfaceVariant,
                       ),
                 ),
+                if (entry.note != null && entry.note!.trim().isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    entry.note!.trim(),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                  ),
+                ],
               ],
             ),
           ),
