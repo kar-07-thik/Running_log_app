@@ -2,16 +2,23 @@ import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:material_ui/material_ui.dart';
 
 import '../models/user_profile.dart';
+import '../theme/app_theme.dart';
 
 class BasicInformationScreen extends StatefulWidget {
   const BasicInformationScreen({
     super.key,
     required this.onBack,
     required this.onNext,
+    this.initialProfile,
+    this.stepIndex = 1,
+    this.totalSteps = 4,
   });
 
   final VoidCallback onBack;
   final Future<void> Function(UserProfile profile) onNext;
+  final UserProfile? initialProfile;
+  final int stepIndex;
+  final int totalSteps;
 
   @override
   State<BasicInformationScreen> createState() => _BasicInformationScreenState();
@@ -25,6 +32,24 @@ class _BasicInformationScreenState extends State<BasicInformationScreen> {
   String? _gender;
   bool _showBirthDateError = false;
   bool _isSaving = false;
+
+  bool get _canProceed =>
+      _nameController.text.trim().isNotEmpty && _dateOfBirth != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initialProfile;
+    if (initial != null) {
+      _nameController.text = initial.name;
+      _dateOfBirth = initial.dateOfBirth;
+      _gender = initial.gender;
+      if (initial.weightKg != null) {
+        _weightController.text = initial.weightKg!.toString();
+      }
+    }
+    _nameController.addListener(() => setState(() {}));
+  }
 
   @override
   void dispose() {
@@ -42,8 +67,9 @@ class _BasicInformationScreenState extends State<BasicInformationScreen> {
       lastDate: today,
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
-          colorScheme: Theme.of(context).colorScheme
-              .copyWith(primary: const Color(0xFF29A8E0)),
+          colorScheme: Theme.of(context).colorScheme.copyWith(
+            primary: AppTheme.skyBlue,
+          ),
         ),
         child: child!,
       ),
@@ -69,6 +95,12 @@ class _BasicInformationScreenState extends State<BasicInformationScreen> {
           dateOfBirth: _dateOfBirth,
           gender: _gender,
           weightKg: double.tryParse(_weightController.text.trim()),
+          runnerType: widget.initialProfile?.runnerType,
+          experienceDuration: widget.initialProfile?.experienceDuration,
+          runFrequency: widget.initialProfile?.runFrequency,
+          primaryGoal: widget.initialProfile?.primaryGoal,
+          usualLocation: widget.initialProfile?.usualLocation,
+          injuries: widget.initialProfile?.injuries,
         ),
       );
     } catch (error) {
@@ -107,16 +139,19 @@ class _BasicInformationScreenState extends State<BasicInformationScreen> {
                   Expanded(
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(8),
-                      child: const LinearProgressIndicator(
-                        value: 1,
+                      child: LinearProgressIndicator(
+                        value: widget.stepIndex / widget.totalSteps,
                         minHeight: 6,
-                        backgroundColor: Color(0xFFE3F2FB),
-                        color: Color(0xFF29A8E0),
+                        backgroundColor: AppTheme.lightBlue,
+                        color: AppTheme.skyBlue,
                       ),
                     ),
                   ),
                   const SizedBox(width: 12),
-                  Text('1 of 1', style: textTheme.labelMedium),
+                  Text(
+                    '${widget.stepIndex} of ${widget.totalSteps}',
+                    style: textTheme.labelMedium,
+                  ),
                 ],
               ),
               const SizedBox(height: 24),
@@ -152,8 +187,8 @@ class _BasicInformationScreenState extends State<BasicInformationScreen> {
                         ),
                         validator: (value) =>
                             value == null || value.trim().isEmpty
-                            ? 'Enter your name'
-                            : null,
+                                ? 'Enter your name'
+                                : null,
                       ),
                       const SizedBox(height: 20),
                       Text(
@@ -272,7 +307,7 @@ class _BasicInformationScreenState extends State<BasicInformationScreen> {
                   Expanded(
                     child: FilledButton(
                       key: const ValueKey('onboarding-next-button'),
-                      onPressed: _isSaving ? null : _continue,
+                      onPressed: (_isSaving || !_canProceed) ? null : _continue,
                       style: FilledButton.styleFrom(
                         minimumSize: const Size.fromHeight(54),
                       ),
