@@ -3,9 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'models/run_entry.dart';
 import 'models/user_profile.dart';
 import 'screens/add_run_screen.dart';
-import 'screens/basic_information_screen.dart';
 import 'screens/history_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/onboarding_flow.dart';
 import 'screens/profile_screen.dart';
 import 'screens/stats_screen.dart';
 import 'screens/welcome_screen.dart';
@@ -37,10 +37,11 @@ class _JournalShellState extends State<JournalShell> {
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
   final StorageService _storageService = StorageService();
   List<RunEntry> _entries = [];
+  UserProfile? _profile;
   int _selectedIndex = 0;
   bool _isLoading = true;
   bool _showWelcome = false;
-  bool _showBasicInformation = false;
+  bool _showOnboarding = false;
   String? _loadError;
 
   @override
@@ -56,11 +57,14 @@ class _JournalShellState extends State<JournalShell> {
     });
     try {
       final decoded = await _storageService.loadRuns();
-      final welcomeComplete = await _storageService.isWelcomeComplete();
+      final profile = await _storageService.loadUserProfile();
       if (!mounted) return;
       setState(() {
         _entries = decoded;
-        _showWelcome = !welcomeComplete;
+        _profile = profile;
+        // Show onboarding only on first launch (when no profile exists).
+        _showWelcome = profile == null;
+        _showOnboarding = false;
         _isLoading = false;
       });
     } catch (error) {
@@ -72,31 +76,55 @@ class _JournalShellState extends State<JournalShell> {
     }
   }
 
-  void _startBasicInformation() {
+  void _startOnboarding() {
     setState(() {
       _showWelcome = false;
-      _showBasicInformation = true;
+      _showOnboarding = true;
     });
   }
 
-  Future<void> _completeBasicInformation(UserProfile profile) async {
+  Future<void> _completeOnboarding(UserProfile profile) async {
     final profileSaved = await _storageService.saveUserProfile(profile);
     if (!profileSaved) {
       throw StateError('Your profile could not be saved on this device.');
     }
-    final welcomeSaved = await _storageService.setWelcomeComplete();
-    if (!welcomeSaved) {
-      throw StateError('Could not finish welcome setup.');
-    }
+    await _storageService.setWelcomeComplete();
     if (!mounted) return;
-    setState(() => _showBasicInformation = false);
+    setState(() {
+      _profile = profile;
+      _showOnboarding = false;
+      _showWelcome = false;
+      _selectedIndex = 0;
+    });
   }
 
   void _backToWelcome() {
     setState(() {
-      _showBasicInformation = false;
+      _showOnboarding = false;
       _showWelcome = true;
     });
+  }
+
+  Future<void> _openEditProfile() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (routeContext) => OnboardingFlow(
+          initialProfile: _profile,
+          onCancel: () => Navigator.of(routeContext).pop(),
+          onComplete: (updatedProfile) async {
+            final saved = await _storageService.saveUserProfile(updatedProfile);
+            if (!saved) {
+              throw StateError('Your profile could not be saved.');
+            }
+            if (!mounted) return;
+            setState(() => _profile = updatedProfile);
+            if (routeContext.mounted) {
+              Navigator.of(routeContext).pop();
+            }
+          },
+        ),
+      ),
+    );
   }
 
   Future<void> _saveRun(RunEntry entry) async {
@@ -120,6 +148,7 @@ class _JournalShellState extends State<JournalShell> {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => AddRunScreen(
+          initialRun: initialRun,
           onSave: initialRun == null
               ? _saveRun
               : (updated) async {
@@ -137,10 +166,8 @@ class _JournalShellState extends State<JournalShell> {
                   if (!mounted) return;
                   setState(() {
                     _entries = updatedEntries;
-                    _selectedIndex = 0;
                   });
                 },
-          initialRun: initialRun,
         ),
       ),
     );
@@ -189,25 +216,36 @@ class _JournalShellState extends State<JournalShell> {
     }
 
     if (_showWelcome) {
-      return WelcomeScreen(onGetStarted: _startBasicInformation);
+      return WelcomeScreen(onGetStarted: _startOnboarding);
     }
-    if (_showBasicInformation) {
-      return BasicInformationScreen(
-        onBack: _backToWelcome,
-        onNext: _completeBasicInformation,
+    if (_showOnboarding) {
+      return OnboardingFlow(
+        initialProfile: _profile,
+        onCancel: _backToWelcome,
+        onComplete: _completeOnboarding,
       );
     }
 
     final screens = [
       HomeScreen(
         entries: _entries,
+        userName: _profile?.name,
         onAddRun: _openAddRun,
         onEditRun: (entry) => _openAddRun(initialRun: entry),
         onDeleteRun: _deleteRun,
       ),
       StatsScreen(entries: _entries),
-      HistoryScreen(entries: _entries, onAddRun: _openAddRun),
-      const ProfileScreen(),
+      HistoryScreen(
+        entries: _entries,
+        onAddRun: _openAddRun,
+        onEditRun: (entry) => _openAddRun(initialRun: entry),
+        onDeleteRun: _deleteRun,
+      ),
+      ProfileScreen(
+        profile: _profile,
+        entries: _entries,
+        onEditProfile: _openEditProfile,
+      ),
     ];
 
     return ScaffoldMessenger(

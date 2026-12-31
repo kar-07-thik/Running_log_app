@@ -10,6 +10,7 @@ class HomeScreen extends StatelessWidget {
   const HomeScreen({
     super.key,
     required this.entries,
+    this.userName,
     this.onAddRun,
     this.onEditRun,
     this.onDeleteRun,
@@ -17,6 +18,7 @@ class HomeScreen extends StatelessWidget {
   });
 
   final List<RunEntry> entries;
+  final String? userName;
   final VoidCallback? onAddRun;
   final void Function(RunEntry entry)? onEditRun;
   final void Function(RunEntry entry)? onDeleteRun;
@@ -97,7 +99,9 @@ class HomeScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
           children: [
             Text(
-              'Running Journal',
+              (userName != null && userName!.trim().isNotEmpty)
+                  ? 'Hi, ${userName!.trim()}'
+                  : 'Running Journal',
               style: textTheme.headlineMedium?.copyWith(
                 fontWeight: FontWeight.w800,
               ),
